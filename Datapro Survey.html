@@ -1,0 +1,655 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DATAPRO Market Survey</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS Client Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    
+    .fade-slide-enter {
+      animation: fadeSlideIn 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-3 sm:p-6 antialiased selection:bg-orange-500 selection:text-white">
+
+  <!-- Main Animated Container -->
+  <div id="app" class="max-w-xl w-full bg-slate-900/90 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-2xl border border-slate-800/80 relative overflow-hidden">
+    <!-- Rendered Dynamically -->
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. CONFIGURATION
+    // ==========================================
+    const SUPABASE_URL = 'https://gjtprqktjpgxcegmqieh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqdHBycWt0anBneGNlZ21xaWVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgxOTMzMjgsImV4cCI6MjEwMzc2OTMyOH0.PNIX3GOeKlhO_JPnKAa20TWtK9A-DHVDC32xmr4rY-o'; // <--- Insert your real anon key here
+
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    const LINKS = {
+      whatsapp: 'https://wa.me/2348104115081',
+      telegram: 'https://t.me/Dataprosupport',
+      email: 'mailto:dataproinsight@gmail.com',
+      website: '',
+      portfolio: 'https://bit.ly/dataproworkspace'
+    };
+
+    // ==========================================
+    // 2. QUESTIONS DATA STRUCT
+    // ==========================================
+    const QUESTIONS = [
+      {
+        id: 'business_role',
+        step: 'STEP 1: ABOUT YOUR BUSINESS',
+        title: '1. Which best describes your business role?',
+        type: 'select',
+        options: ['Business Owner / Entrepreneur', 'Manager / Operations Lead', 'Employee handling reporting', 'Student / Starting out', 'Other']
+      },
+      {
+        id: 'tracking_tools',
+        step: 'STEP 1: ABOUT YOUR BUSINESS',
+        title: '2. What do you currently use to track business information?',
+        subtitle: 'Select all that apply',
+        type: 'checkbox',
+        options: ['Excel / Google Sheets', 'Notebooks / Paper records', 'WhatsApp chats & notes', 'POS / Accounting / CRM Software', 'Mostly in my head', 'Other']
+      },
+      {
+        id: 'biggest_frustration',
+        step: 'STEP 2: YOUR DATA PROBLEMS',
+        title: '3. What is your biggest frustration when dealing with your business data?',
+        subtitle: 'Select up to 2 options',
+        type: 'max2',
+        options: [
+          'Data is messy, scattered, or inconsistent', 
+          'I spend too much time manually organizing spreadsheets', 
+          'I struggle to create clear performance reports', 
+          "I don't know what my numbers actually mean for my business", 
+          'No major data problems', 
+          'Other'
+        ]
+      },
+      {
+        id: 'time_spent_monthly',
+        step: 'STEP 2: YOUR DATA PROBLEMS',
+        title: '4. Approximately how much time do you spend each month organizing or reporting data?',
+        type: 'select',
+        options: ['Less than 5 hours', 'less than 15 hours', '15+ hours', "I don't track it"]
+      },
+      {
+        id: 'top_outcomes_ranked',
+        step: 'STEP 3: SOLUTIONS & VALUABLE OUTCOMES',
+        title: '5. Which of these outcomes would be most valuable to you right now?',
+        subtitle: 'Tap options in order of importance to rank them (1st, 2nd, 3rd priority)',
+        type: 'ranked',
+        options: [
+          'Know the exact real-time state of my business',
+          'Organize and clean my scattered business records',
+          'Save time spent working on spreadsheets every week',
+          'Understand what my sales numbers are actually telling me',
+          'Make confident business decisions using real data',
+          'Spot market trends and hidden opportunities earlier',
+          "I don't currently have a major data problem",
+          'Other'
+        ]
+      },
+      {
+        id: 'preferred_service',
+        step: 'STEP 3: SOLUTIONS & VALUABLE OUTCOMES',
+        title: '6. Which DATAPRO service would you be most likely to use?',
+        subtitle: 'Tap services under each section to rank them (1st, 2nd, 3rd priority per category)',
+        type: 'groupedRanked',
+        groups: [
+          {
+            key: 'onetime',
+            label: 'One-time Specialist Execution',
+            items: [
+              'Data cleaning and organization',
+              'Customer records cleanup',
+              'Inventory data organization',
+              'Custom Excel / Google Sheets dashboards',
+              'Sales & performance analysis',
+              'Monthly performance reports',
+              'Product / customer purchase analysis',
+              'Data entry support (based on size)'
+            ]
+          },
+          {
+            key: 'ongoing',
+            label: 'Ongoing Data Support',
+            items: [
+              'Continuous reporting and analysis',
+              'Regular dashboard updates',
+              'Monthly performance reviews',
+              'Data organization and maintenance',
+              'Business performance tracking',
+              'Trend monitoring and insights'
+            ]
+          },
+          {
+            key: 'consultation',
+            label: 'Consultation & Guidance',
+            items: [
+              '1-on-1 data consultation session',
+              'Help understanding existing business records',
+              'Guidance on improving current spreadsheets',
+              'Tailored recommendations based on data',
+              'Not sure yet'
+            ]
+          }
+        ]
+      },
+      {
+        id: 'paid_before',
+        step: 'STEP 4: CURRENT SPENDING & PRICING',
+        title: '7. Have you ever paid for software, tools, or freelancers to help with your business data/spreadsheets?',
+        type: 'select',
+        options: [
+          'Yes, currently paying monthly',
+          'Yes, paid one-time in the past',
+          'No, but considering it',
+          "No, and I don't plan to"
+        ]
+      },
+      {
+        id: 'project_price_expectation',
+        step: 'STEP 4: CURRENT SPENDING & PRICING',
+        title: '8. If DATAPRO built a customized dashboard & clean reporting system, what price feels reasonable for a one-time project?',
+        type: 'select',
+        options: [
+          'Under ₦15,000',
+          'From ₦15,000-₦30,000',
+          'From ₦30,000 - ₦50,000',
+          'From ₦50,000 - ₦100,000',
+          'From ₦100,000+'
+        ]
+      },
+      {
+        id: 'one_question_to_answer',
+        step: 'STEP 5: DISCOVER THE REAL PROBLEM',
+        title: '9. If DATAPRO could answer ONE specific question from your business data today, what would you want to know?',
+        subtitle: 'Examples: "Which product sells most?", "Where am I losing money?", "Which customers buy most often?"',
+        type: 'text',
+        placeholder: 'Type your core question here...'
+      },
+      {
+        id: 'biggest_tracking_headache',
+        step: 'STEP 5: DISCOVER THE REAL PROBLEM',
+        title: '10. What specific activity in your business gives you the biggest headache to track or calculate?',
+        subtitle: 'Examples: Daily sales vs expenses, stock remaining, debtor/creditor balances, staff commission',
+        type: 'text',
+        placeholder: 'Type your tracking headache here...'
+      },
+      {
+        id: 'missing_feature',
+        step: 'STEP 6: VALUE & HESITATIONS',
+        title: '11. What feature is completely missing from your current setup that would make your life 10x easier?',
+        subtitle: 'Examples: Daily WhatsApp summary, automated profit tracker, stock alerts',
+        type: 'text',
+        placeholder: 'Type feature or tool here...'
+      },
+      {
+        id: 'value_of_time_saved',
+        step: 'STEP 6: VALUE & HESITATIONS',
+        title: '12. If a clean DATAPRO system saved you 10+ hours every month, how much value would that time saved be worth monthly?',
+        type: 'select',
+        options: [
+          'Under ₦20,000 / month',
+          'From ₦20,000 - ₦50,000 / month',
+          'From ₦50,000 - ₦100,000 / month',
+          'From ₦100,000+ / month'
+        ]
+      },
+      {
+        id: 'main_concerns',
+        step: 'STEP 6: VALUE & HESITATIONS',
+        title: '13. What is your main concern or hesitation when thinking about adopting a new data system?',
+        subtitle: 'Select up to 2 options',
+        type: 'max2',
+        options: [
+          'High cost or subscription price',
+          'Setup complexity (too hard to learn/use)',
+          'Fear of leaking private business records',
+          "My team won't use it consistently",
+          'Not sure if it will solve my problem',
+          'Other'
+        ]
+      },
+      {
+        id: 'early_bird_choice',
+        step: 'STEP 7: EARLY BIRD ACCESS & OFFER',
+        title: '14. Would you like to reserve a 40% Early Bird discount on DATAPRO setup services?',
+        type: 'earlyBirdSelect',
+        options: [
+          { label: 'Yes, I want to lock in my 40% discount now', value: 'Yes' },
+          { label: 'Sign up later (Send me a launch reminder)', value: 'Remind' },
+          { label: 'No, thanks', value: 'No' }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 3. STATE MANAGEMENT
+    // ==========================================
+    const state = {
+      currentIndex: 0,
+      submitting: false,
+      submitted: false,
+      earlyEmailModalOpen: false,
+      generatedCode: '',
+      error: null,
+      answers: {
+        business_role: '',
+        business_role_other: '',
+        tracking_tools: [],
+        tracking_tools_other: '',
+        biggest_frustration: [],
+        biggest_frustration_other: '',
+        time_spent_monthly: '',
+        top_outcomes_ranked: [],
+        top_outcomes_other: '',
+        grouped_services_ranked: {
+          onetime: [],
+          ongoing: [],
+          consultation: []
+        },
+        paid_before: '',
+        project_price_expectation: '',
+        one_question_to_answer: '',
+        biggest_tracking_headache: '',
+        missing_feature: '',
+        value_of_time_saved: '',
+        main_concerns: [],
+        main_concerns_other: '',
+        early_bird_choice: '',
+        early_email: '',
+        preferred_channel: 'WhatsApp',
+        contact_info: ''
+      }
+    };
+
+    function generateDiscountCode() {
+      const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `DATAPRO40-${randomSuffix}`;
+    }
+
+    function toggleCheckboxOption(field, option) {
+      const list = state.answers[field];
+      const idx = list.indexOf(option);
+      if (idx > -1) {
+        list.splice(idx, 1);
+      } else {
+        list.push(option);
+      }
+      render();
+    }
+
+    function toggleMax2Option(field, option) {
+      const list = state.answers[field];
+      const idx = list.indexOf(option);
+      if (idx > -1) {
+        list.splice(idx, 1);
+      } else {
+        if (list.length < 2) {
+          list.push(option);
+        } else {
+          list.shift();
+          list.push(option);
+        }
+      }
+      render();
+    }
+
+    function toggleRankedOption(field, option) {
+      const list = state.answers[field];
+      const idx = list.indexOf(option);
+      if (idx > -1) {
+        list.splice(idx, 1);
+      } else {
+        if (list.length < 3) {
+          list.push(option);
+        }
+      }
+      render();
+    }
+
+    function toggleGroupedRankedOption(groupKey, item) {
+      const list = state.answers.grouped_services_ranked[groupKey];
+      const idx = list.indexOf(item);
+      if (idx > -1) {
+        list.splice(idx, 1);
+      } else {
+        if (list.length < 3) {
+          list.push(item);
+        }
+      }
+
+      const groupContainer = document.getElementById(`group-items-${groupKey}`);
+      if (groupContainer) {
+        const rankBadges = ['1st', '2nd', '3rd'];
+        const currentList = state.answers.grouped_services_ranked[groupKey];
+        const buttons = groupContainer.querySelectorAll('button[data-item]');
+
+        buttons.forEach(btn => {
+          const btnItem = btn.getAttribute('data-item');
+          const rankIdx = currentList.indexOf(btnItem);
+          const isSelected = rankIdx > -1;
+          const badgeContainer = btn.querySelector('.rank-badge-container');
+
+          if (isSelected) {
+            btn.className = 'w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-center justify-between group border-orange-500 bg-orange-500/10 text-white font-semibold ring-1 ring-orange-500/50';
+            badgeContainer.replaceChildren();
+            const badge = document.createElement('span');
+            badge.className = 'bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[11px] font-black px-2 py-0.5 rounded-md shadow';
+            badge.textContent = rankBadges[rankIdx];
+            badgeContainer.appendChild(badge);
+          } else {
+            btn.className = 'w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-center justify-between group border-slate-800 bg-slate-950/50 hover:border-orange-500/50 hover:bg-slate-800/50 text-slate-300';
+            badgeContainer.replaceChildren();
+            const emptyBadge = document.createElement('div');
+            emptyBadge.className = 'w-4 h-4 rounded border border-slate-700 group-hover:border-orange-500';
+            badgeContainer.appendChild(emptyBadge);
+          }
+        });
+      }
+
+      const nextBtn = document.getElementById('btn-next');
+      if (nextBtn) {
+        nextBtn.disabled = !isCurrentValid();
+      }
+    }
+
+    function isCurrentValid() {
+      const idx = state.currentIndex;
+      const a = state.answers;
+
+      if (idx < QUESTIONS.length) {
+        const q = QUESTIONS[idx];
+        if (q.type === 'select' || q.type === 'earlyBirdSelect') {
+          if (!a[q.id]) return false;
+          if (a[q.id] === 'Other' && !a[q.id + '_other']?.trim()) return false;
+          return true;
+        }
+        if (q.type === 'checkbox') {
+          if (a[q.id].length === 0) return false;
+          if (a[q.id].includes('Other') && !a[q.id + '_other']?.trim()) return false;
+          return true;
+        }
+        if (q.type === 'max2') {
+          if (a[q.id].length === 0) return false;
+          if (a[q.id].includes('Other') && !a[q.id + '_other']?.trim()) return false;
+          return true;
+        }
+        if (q.type === 'ranked') {
+          if (a[q.id].length === 0) return false;
+          if (a[q.id].includes('Other') && !a[q.id + '_other']?.trim()) return false;
+          return true;
+        }
+        if (q.type === 'groupedRanked') {
+          const g = a.grouped_services_ranked;
+          return g.onetime.length > 0 || g.ongoing.length > 0 || g.consultation.length > 0;
+        }
+        if (q.type === 'text') {
+          return a[q.id]?.trim().length > 0;
+        }
+      } else {
+        return a.contact_info?.trim().length > 0;
+      }
+      return true;
+    }
+
+    function nextQuestion() {
+      if (!isCurrentValid()) return;
+
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex++;
+        render();
+      } else if (state.currentIndex === QUESTIONS.length - 1) {
+        if (state.answers.early_bird_choice === 'No') {
+          handleSubmit();
+        } else {
+          state.currentIndex++;
+          render();
+        }
+      } else {
+        handleSubmit();
+      }
+    }
+
+    function prevQuestion() {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        render();
+      }
+    }
+
+    function selectEarlyBirdChoice(choice) {
+      state.answers.early_bird_choice = choice;
+
+      if (choice === 'Yes' || choice === 'Remind') {
+        state.earlyEmailModalOpen = true;
+        render();
+        document.getElementById('earlyEmailInput')?.focus();
+        return;
+      }
+
+      state.earlyEmailModalOpen = false;
+      render();
+    }
+
+    function continueWithEarlyEmail() {
+      state.answers.early_email = document.getElementById('earlyEmailInput')?.value.trim() || '';
+      state.earlyEmailModalOpen = false;
+      state.currentIndex++;
+      render();
+    }
+
+    function skipEarlyEmail() {
+      state.answers.early_email = '';
+      state.earlyEmailModalOpen = false;
+      state.currentIndex++;
+      render();
+    }
+
+    // ==========================================
+    // 4. SUBMISSION HANDLER
+    // ==========================================
+    async function handleSubmit() {
+      state.submitting = true;
+      state.error = null;
+      render();
+
+      try {
+        if (!supabaseClient) {
+          throw new Error('Supabase client failed to initialize. Please check your API key.');
+        }
+
+        const a = state.answers;
+        const discountCode = generateDiscountCode();
+        state.generatedCode = discountCode;
+
+        const roleFinal = a.business_role === 'Other' ? `Other: ${a.business_role_other}` : a.business_role;
+        const trackingFinal = a.tracking_tools.map(t => t === 'Other' ? `Other: ${a.tracking_tools_other}` : t).join(', ');
+        const frustrationFinal = a.biggest_frustration.map(f => f === 'Other' ? `Other: ${a.biggest_frustration_other}` : f).join(', ');
+        const rankedFinal = a.top_outcomes_ranked.map((r, i) => `${i + 1}. ${r === 'Other' ? `Other: ${a.top_outcomes_other}` : r}`).join(' | ');
+        const concernsFinal = a.main_concerns.map(c => c === 'Other' ? `Other: ${a.main_concerns_other}` : c).join(', ');
+
+        const serviceFormatted = [
+          a.grouped_services_ranked.onetime.length ? `[One-time]: ${a.grouped_services_ranked.onetime.map((item, i) => `#${i + 1} ${item}`).join(', ')}` : null,
+          a.grouped_services_ranked.ongoing.length ? `[Ongoing]: ${a.grouped_services_ranked.ongoing.map((item, i) => `#${i + 1} ${item}`).join(', ')}` : null,
+          a.grouped_services_ranked.consultation.length ? `[Consultation]: ${a.grouped_services_ranked.consultation.map((item, i) => `#${i + 1} ${item}`).join(', ')}` : null
+        ].filter(Boolean).join(' | ');
+
+        const payload = {
+          business_role: roleFinal,
+          tracking_tools: trackingFinal,
+          biggest_frustration: frustrationFinal,
+          time_spent_monthly: a.time_spent_monthly,
+          top_outcomes_ranked: rankedFinal,
+          preferred_service: serviceFormatted,
+          paid_before: a.paid_before,
+          project_price_expectation: a.project_price_expectation,
+          one_question_to_answer: a.one_question_to_answer || null,
+          biggest_tracking_headache: a.biggest_tracking_headache || null,
+          missing_feature: a.missing_feature || null,
+          value_of_time_saved: a.value_of_time_saved,
+          main_concerns: concernsFinal,
+          early_bird_choice: a.early_bird_choice,
+          early_email: a.early_email || document.getElementById('earlyEmailInput')?.value || null,
+          preferred_channel: a.early_bird_choice !== 'No' ? a.preferred_channel : null,
+          contact_info: a.early_bird_choice !== 'No' ? a.contact_info : null,
+          discount_code: discountCode
+        };
+
+        const { error } = await supabaseClient
+          .from('survey_submissions')
+          .insert([payload]);
+
+        if (error) throw error;
+
+        state.submitted = true;
+      } catch (err) {
+        console.error('Submission Error:', err);
+        state.error = err.message || 'Unable to submit survey. Please try again.';
+      } finally {
+        state.submitting = false;
+        render();
+      }
+    }
+
+    function updateTextState(field, val) {
+      state.answers[field] = val;
+      const nextBtn = document.getElementById('btn-next');
+      if (nextBtn) {
+        nextBtn.disabled = !isCurrentValid();
+      }
+    }
+
+    // ==========================================
+    // 5. UI RENDERER
+    // ==========================================
+    function render() {
+      const app = document.getElementById('app');
+      const create = (tag, className, text) => {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      };
+      const checkmark = () => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'w-3.5 h-3.5 text-white');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('stroke', 'currentColor');
+        path.setAttribute('stroke-width', '3');
+        path.setAttribute('d', 'M5 13l4 4L19 7');
+        svg.appendChild(path);
+        return svg;
+      };
+      const addHeading = (container, q, includeSubtitle = true) => {
+        container.appendChild(create('div', 'text-xs font-extrabold tracking-widest text-orange-400 uppercase mb-1', q.step));
+        container.appendChild(create('h2', 'text-lg sm:text-xl font-bold text-white mb-1 leading-snug', q.title));
+        if (includeSubtitle && q.subtitle) container.appendChild(create('p', 'text-xs text-slate-400 mb-4', q.subtitle));
+      };
+      const addOtherInput = (container, q) => {
+        const input = create('input', 'mt-3 w-full p-3.5 bg-slate-950 border border-slate-700 rounded-xl text-xs sm:text-sm text-white focus:border-blue-500 outline-none');
+        input.type = 'text'; input.placeholder = 'Please specify...'; input.value = state.answers[q.id + '_other'] || '';
+        input.addEventListener('input', event => updateTextState(q.id + '_other', event.target.value)); container.appendChild(input);
+      };
+      const addOptions = (container, q, mode) => {
+        const options = create('div', 'space-y-2.5');
+        q.options.forEach(option => {
+          const value = typeof option === 'object' ? option.value : option;
+          const label = typeof option === 'object' ? option.label : option;
+          const selected = mode === 'single' ? state.answers[q.id] === value : state.answers[q.id].includes(value);
+          const activeClass = mode === 'ranked' ? 'border-orange-500 bg-orange-500/10 text-white font-semibold ring-1 ring-orange-500/50' : 'border-blue-500 bg-blue-600/20 text-white font-semibold ring-1 ring-blue-500/50';
+          const inactiveClass = mode === 'ranked' ? 'border-slate-800 bg-slate-950/50 hover:border-orange-500/50 hover:bg-slate-800/50 text-slate-300' : 'border-slate-800 bg-slate-950/50 hover:border-blue-500/50 hover:bg-slate-800/50 hover:-translate-y-0.5 text-slate-300';
+          const button = create('button', `w-full text-left p-4 rounded-2xl border transition-all duration-200 flex items-center justify-between group ${selected ? activeClass : inactiveClass}`);
+          button.type = 'button'; button.appendChild(create('span', 'text-xs sm:text-sm', label));
+          const indicator = create('div', mode === 'ranked' ? 'shrink-0' : `w-5 h-5 rounded${mode === 'single' ? '-full' : ''} border flex items-center justify-center shrink-0 ${selected ? 'border-blue-500 bg-blue-600' : 'border-slate-700 group-hover:border-blue-500'}`);
+          if (mode === 'ranked') {
+            if (selected) indicator.appendChild(create('span', 'bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-black px-2.5 py-1 rounded-lg shadow', `${['1st', '2nd', '3rd'][state.answers[q.id].indexOf(value)]} Priority`));
+            else indicator.appendChild(create('div', 'w-5 h-5 rounded border border-slate-700 group-hover:border-orange-500'));
+          } else if (selected) indicator.appendChild(mode === 'single' ? create('div', 'w-2 h-2 bg-white rounded-full') : checkmark());
+          button.appendChild(indicator);
+          button.addEventListener('click', () => {
+            if (mode === 'single') {
+              if (q.id === 'early_bird_choice') selectEarlyBirdChoice(value); else { state.answers[q.id] = value; render(); }
+            } else if (mode === 'checkbox') toggleCheckboxOption(q.id, value);
+            else if (mode === 'max2') toggleMax2Option(q.id, value);
+            else toggleRankedOption(q.id, value);
+          });
+          options.appendChild(button);
+        });
+        container.appendChild(options);
+      };
+
+      app.replaceChildren();
+      if (state.submitted) {
+        const success = create('div', 'text-center py-4 space-y-6 fade-slide-enter');
+        success.appendChild(create('div', 'inline-block p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-2xl text-4xl mb-1 shadow-lg shadow-emerald-500/10', 'GREAT!'));
+        success.appendChild(create('h2', 'text-3xl font-extrabold text-white tracking-tight leading-tight', 'Thank you and have a great day!'));
+        success.appendChild(create('p', 'text-slate-400 text-sm sm:text-base leading-relaxed max-w-md mx-auto', 'Your responses have been recorded. We are building DATAPRO to give your business total clarity and reporting power!'));
+        if (state.answers.early_bird_choice !== 'No') {
+          const offer = create('div', 'bg-gradient-to-b from-blue-900/40 to-slate-900 border border-blue-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden');
+          offer.appendChild(create('div', 'absolute -right-8 -top-8 w-24 h-24 bg-blue-500/10 rounded-full blur-xl'));
+          offer.appendChild(create('span', 'text-[11px] font-extrabold uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full', 'Early Bird Reserved'));
+          offer.appendChild(create('h3', 'text-2xl font-black text-white mt-3', '40% DISCOUNT CODE'));
+          offer.appendChild(create('p', 'text-xs text-slate-400 mt-1', 'Your unique reference code:'));
+          offer.appendChild(create('div', 'inline-block mt-3 bg-slate-950 border border-blue-500/40 px-6 py-2.5 rounded-xl font-mono text-2xl font-bold text-blue-400 shadow-inner tracking-widest', state.generatedCode)); success.appendChild(offer);
+        }
+        const contact = create('div', 'space-y-3 pt-2'); contact.appendChild(create('p', 'text-xs font-bold uppercase tracking-widest text-slate-400', 'Reach out directly anytime:'));
+        const contactGrid = create('div', 'grid grid-cols-1 sm:grid-cols-3 gap-2.5');
+        [['whatsapp', 'WhatsApp', 'flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 px-3 rounded-xl text-xs sm:text-sm transition-all duration-200 shadow-lg shadow-emerald-600/20'], ['telegram', 'Telegram', 'flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 text-white font-semibold py-3 px-3 rounded-xl text-xs sm:text-sm transition-all duration-200 shadow-lg shadow-sky-500/20'], ['email', 'Email', 'flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-3 rounded-xl text-xs sm:text-sm transition-all duration-200 shadow-lg']].forEach(([key, label, className]) => { const link = create('a', className, label); link.href = LINKS[key]; if (key !== 'email') { link.target = '_blank'; link.rel = 'noopener noreferrer'; } contactGrid.appendChild(link); });
+        contact.appendChild(contactGrid); success.appendChild(contact); success.appendChild(create('hr', 'border-slate-800 my-4'));
+        const actions = create('div', 'flex flex-col sm:flex-row gap-2.5'); [['website', 'Visit DATAPRO Website', 'flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-3 px-4 rounded-xl text-xs sm:text-sm text-center transition border border-slate-700'], ['portfolio', 'View Business Profile', 'flex-1 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-semibold py-3 px-4 rounded-xl text-xs sm:text-sm text-center transition']].forEach(([key, label, className]) => { const link = create('a', className, label); link.href = LINKS[key]; link.target = '_blank'; link.rel = 'noopener noreferrer'; actions.appendChild(link); });
+        success.appendChild(actions); app.appendChild(success); return;
+      }
+
+      const totalSteps = QUESTIONS.length + 1; const currentStepNum = state.currentIndex + 1; const progressPercent = Math.min((currentStepNum / totalSteps) * 100, 100);
+      const header = create('div', 'flex items-center justify-between mb-6 pb-4 border-b border-slate-800/80'); const logo = create('div', 'flex items-center gap-1.5'); logo.appendChild(create('span', 'text-2xl font-extrabold tracking-tight text-white', 'DATA')); logo.appendChild(create('span', 'text-2xl font-extrabold tracking-tight text-orange-500', 'PRO')); header.appendChild(logo); header.appendChild(create('span', 'text-[11px] font-extrabold text-slate-400 bg-slate-800/80 border border-slate-700/50 px-3 py-1 rounded-full', `Question ${currentStepNum} of ${totalSteps}`)); app.appendChild(header);
+      const progress = create('div', 'w-full bg-slate-950 h-2 rounded-full overflow-hidden mb-6 p-0.5 border border-slate-800'); const progressBar = create('div', 'bg-gradient-to-r from-blue-600 via-indigo-500 to-orange-500 h-full rounded-full transition-all duration-300 ease-out'); progressBar.style.width = `${progressPercent}%`; progress.appendChild(progressBar); app.appendChild(progress);
+      if (state.error) app.appendChild(create('div', 'mb-5 p-3 bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl text-xs font-medium', state.error));
+      const questionBody = create('div', 'fade-slide-enter min-h-[280px]');
+      if (state.currentIndex < QUESTIONS.length) {
+        const q = QUESTIONS[state.currentIndex]; addHeading(questionBody, q, q.type !== 'select' && q.type !== 'earlyBirdSelect');
+        if (q.type === 'select' || q.type === 'earlyBirdSelect') { questionBody.querySelector('h2').classList.add('mb-4'); addOptions(questionBody, q, 'single'); if (q.options.some(option => (typeof option === 'object' ? option.value : option) === 'Other') && state.answers[q.id] === 'Other') addOtherInput(questionBody, q); }
+        else if (q.type === 'checkbox' || q.type === 'max2' || q.type === 'ranked') { addOptions(questionBody, q, q.type); if (q.options.includes('Other') && state.answers[q.id].includes('Other')) addOtherInput(questionBody, q); }
+        else if (q.type === 'groupedRanked') { const groups = create('div', 'space-y-6 max-h-[380px] overflow-y-auto pr-1'); q.groups.forEach(group => { const section = create('div', 'space-y-2.5'); const groupHeader = create('div', 'text-xs font-extrabold text-blue-400 uppercase tracking-wider sticky top-0 bg-slate-900 py-1.5 z-10 flex items-center justify-between border-b border-slate-800'); groupHeader.appendChild(create('span', null, group.label)); groupHeader.appendChild(create('span', 'text-[10px] text-slate-400 font-normal', 'Rank up to 3')); section.appendChild(groupHeader); const items = create('div', 'space-y-2'); items.id = `group-items-${group.key}`; group.items.forEach(item => { const rankIndex = state.answers.grouped_services_ranked[group.key].indexOf(item); const selected = rankIndex > -1; const button = create('button', `w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-center justify-between group ${selected ? 'border-orange-500 bg-orange-500/10 text-white font-semibold ring-1 ring-orange-500/50' : 'border-slate-800 bg-slate-950/50 hover:border-orange-500/50 hover:bg-slate-800/50 text-slate-300'}`); button.type = 'button'; button.dataset.item = item; button.appendChild(create('span', 'text-xs sm:text-sm pr-2', item)); const badge = create('div', 'rank-badge-container shrink-0'); if (selected) badge.appendChild(create('span', 'bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[11px] font-black px-2 py-0.5 rounded-md shadow', ['1st', '2nd', '3rd'][rankIndex])); else badge.appendChild(create('div', 'w-4 h-4 rounded border border-slate-700 group-hover:border-orange-500')); button.appendChild(badge); button.addEventListener('click', () => toggleGroupedRankedOption(group.key, item)); items.appendChild(button); }); section.appendChild(items); groups.appendChild(section); }); questionBody.appendChild(groups); }
+        else if (q.type === 'text') { const textarea = create('textarea', 'w-full p-4 bg-slate-950 border border-slate-800 rounded-2xl text-xs sm:text-sm text-white focus:border-blue-500 outline-none shadow-inner transition-all'); textarea.rows = 4; textarea.placeholder = q.placeholder; textarea.value = state.answers[q.id] || ''; textarea.addEventListener('input', event => updateTextState(q.id, event.target.value)); questionBody.appendChild(textarea); }
+      } else { const choice = state.answers.early_bird_choice; const contact = create('div'); addHeading(contact, { step: 'STEP 7: EARLY BIRD ACCESS & OFFER', title: choice === 'Yes' ? '15. Where should we send your 40% discount code?' : '15. Where should we send your launch reminder?', subtitle: 'Select your preferred channel and drop your details below.' }); const channelLabel = create('label', 'block text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-2', 'Preferred Channel'); contact.appendChild(channelLabel); const channels = create('div', 'grid grid-cols-3 gap-2'); ['WhatsApp', 'Telegram', 'Email'].forEach(channel => { const button = create('button', `py-3 px-2 text-center rounded-xl border text-xs font-bold transition ${state.answers.preferred_channel === channel ? 'border-blue-500 bg-blue-600/20 text-white' : 'border-slate-800 bg-slate-950/50 text-slate-400 hover:border-slate-700'}`, channel); button.type = 'button'; button.addEventListener('click', () => { state.answers.preferred_channel = channel; render(); }); channels.appendChild(button); }); contact.appendChild(channels); const detailLabel = create('label', 'block text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-2 mt-4', 'Your Contact Detail'); contact.appendChild(detailLabel); const input = create('input', 'w-full p-4 bg-slate-950 border border-slate-800 rounded-xl text-xs sm:text-sm text-white focus:border-blue-500 outline-none'); input.type = 'text'; input.placeholder = { WhatsApp: 'Phone number (+234...)', Telegram: '@telegram_handle or phone', Email: 'name@domain.com' }[state.answers.preferred_channel]; input.value = state.answers.contact_info || ''; input.addEventListener('input', event => updateTextState('contact_info', event.target.value)); contact.appendChild(input); questionBody.appendChild(contact); }
+      app.appendChild(questionBody);
+      const isValid = isCurrentValid(); const footer = create('div', 'flex items-center justify-between gap-3 mt-8 pt-4 border-t border-slate-800/80'); if (state.currentIndex > 0) { const back = create('button', 'px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs sm:text-sm transition', 'Back'); back.type = 'button'; back.addEventListener('click', prevQuestion); footer.appendChild(back); } else footer.appendChild(create('div'));
+      const label = state.currentIndex < QUESTIONS.length - 1 ? 'Next' : state.currentIndex === QUESTIONS.length - 1 ? 'Continue' : state.submitting ? 'Submitting...' : 'Submit & Claim Reward'; const action = create('button', `px-7 py-3 ${state.currentIndex === QUESTIONS.length ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-orange-500/25' : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-blue-600/25'} active:scale-95 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-lg disabled:opacity-30`, label); action.id = 'btn-next'; action.type = 'button'; action.disabled = !isValid || (state.currentIndex >= QUESTIONS.length - 1 && state.submitting); action.addEventListener('click', state.currentIndex === QUESTIONS.length ? handleSubmit : nextQuestion); footer.appendChild(action); app.appendChild(footer);
+      if (state.earlyEmailModalOpen) { const modal = create('div', 'fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4'); modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); const panel = create('div', 'w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl'); panel.appendChild(create('h2', 'text-xl font-bold text-white', 'Enter your email to receive priority early-bird updates & survey insights.')); const email = create('input', 'mt-5 w-full rounded-xl border border-slate-700 bg-slate-950 p-4 text-sm text-white outline-none transition focus:border-blue-500'); email.id = 'earlyEmailInput'; email.type = 'email'; email.autocomplete = 'email'; email.placeholder = 'name@domain.com'; email.value = state.answers.early_email || ''; email.addEventListener('keydown', event => { if (event.key === 'Enter') continueWithEarlyEmail(); }); panel.appendChild(email); const continueButton = create('button', 'mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:from-blue-500 hover:to-blue-500', 'Submit & Continue'); continueButton.type = 'button'; continueButton.addEventListener('click', continueWithEarlyEmail); panel.appendChild(continueButton); const skip = create('button', 'mt-3 w-full px-5 py-2 text-sm font-semibold text-slate-400 transition hover:text-white', 'Skip for now'); skip.type = 'button'; skip.addEventListener('click', skipEarlyEmail); panel.appendChild(skip); modal.appendChild(panel); app.appendChild(modal); }
+    }
+
+    // INITIAL INITIALIZATION
+    render();
+  </script>
+</body>
+</html>
+
